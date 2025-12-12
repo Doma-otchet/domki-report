@@ -1,0 +1,14 @@
+{
+  "name": "Отчет по домикам",
+  "short_name": "Отчеты",
+  "description": "Программа для учета услуг",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#2196F3",
+  "theme_color": "#2196F3",
+  "icons": [{
+    "src": "icon.png",
+    "sizes": "192x192",
+    "type": "image/png"
+  }]
+}

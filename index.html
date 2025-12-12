@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отчет по услугам домиков</title>
+    
+    <!-- Все настройки внутри HTML -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#2196F3">
+    
+    <style>
+        /* ВСЕ СТИЛИ ЗДЕСЬ */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial; background: #f0f2f5; padding: 15px; }
+        .container { max-width: 800px; margin: auto; background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .header { background: #2196F3; color: white; padding: 20px; text-align: center; border-radius: 15px 15px 0 0; }
+        .screen { display: none; padding: 20px; }
+        .active { display: block; }
+        .btn { background: #2196F3; color: white; border: none; padding: 15px; margin: 5px; border-radius: 8px; cursor: pointer; font-size: 16px; width: 100%; }
+        .btn-telegram { background: #0088cc; }
+        .domki-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 15px 0; }
+        .domki-tab { flex: 1; padding: 15px; background: #f5f5f5; border: none; border-radius: 8px; cursor: pointer; }
+        .domki-tab.active { background: #2196F3; color: white; }
+        .service-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 15px 0; }
+        .service-item { border: 2px solid #ddd; border-radius: 10px; padding: 15px; text-align: center; cursor: pointer; }
+        .service-item.active { border-color: #4CAF50; background: #f0f8ff; }
+        .input-field { width: 100%; padding: 12px; margin: 5px 0; border: 1px solid #ddd; border-radius: 5px; font-size: 16px; }
+        .amount-input { width: 120px; padding: 10px; border: 2px solid #2196F3; border-radius: 5px; text-align: center; font-size: 16px; margin-top: 10px; }
+        .summary-item { display: flex; justify-content: space-between; padding: 10px; margin: 5px 0; background: #f5f5f5; border-radius: 5px; }
+        .install-btn { background: #FF9800; position: fixed; top: 10px; right: 10px; z-index: 1000; padding: 10px 15px; display: none; }
+    </style>
+</head>
+<body>
+    <!-- Кнопка установки -->
+    <button id="installButton" class="btn install-btn">📱 Установить</button>
+
+    <div class="container">
+        <div class="header">
+            <h1>📊 Отчет по услугам домиков</h1>
+            <p id="current-date">Загрузка...</p>
+        </div>
+
+        <!-- Главный экран -->
+        <div id="main-screen" class="screen active">
+            <h2>🏠 Выберите домик</h2>
+            
+            <div class="domki-tabs">
+                <button class="domki-tab active" onclick="switchDomki(1)">Домик 1</button>
+                <button class="domki-tab" onclick="switchDomki(2)">Домик 2</button>
+                <button class="domki-tab" onclick="switchDomki(3)">Домик 3</button>
+                <button class="domki-tab" onclick="switchDomki(4)">Домик 4</button>
+            </div>
+            
+            <div id="domki-content">
+                <!-- Содержимое будет здесь -->
+            </div>
+            
+            <button class="btn" onclick="showScreen('summary-screen')">📈 Итоги за день</button>
+        </div>
+
+        <!-- Итоги за день -->
+        <div id="summary-screen" class="screen">
+            <h2>📈 Итоги за <span id="summary-date">...</span></h2>
+            
+            <div style="background: #f9f9f9; padding: 15px; border-radius: 10px; margin: 15px 0;">
+                <h3>📊 Статистика по услугам</h3>
+                <div id="services-summary">
+                    <!-- Статистика здесь -->
+                </div>
+            </div>
+
+            <div style="background: #f9f9f9; padding: 15px; border-radius: 10px; margin: 15px 0;">
+                <h3>👥 Проживающие</h3>
+                <div id="guests-summary">
+                    <!-- Гости здесь -->
+                </div>
+            </div>
+
+            <div style="background: #f5f5f5; padding: 15px; border-radius: 10px; margin: 15px 0; white-space: pre-line; font-family: monospace;">
+                <h3>📋 Отчет</h3>
+                <div id="report-preview">
+                    <!-- Превью отчета -->
+                </div>
+            </div>
+            
+            <input type="text" id="telegram-username" class="input-field" 
+                   placeholder="Введите username Telegram (например: username)">
+            <p style="font-size: 12px; color: #666; margin: 5px 0;">
+                Можно оставить пустым - откроется приложение Telegram
+            </p>
+            
+            <button class="btn btn-telegram" onclick="sendTelegramReport()">✈️ Отправить в Telegram</button>
+            <button class="btn" onclick="showScreen('main-screen')">← Назад к домикам</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== ВЕСЬ КОД ПРОГРАММЫ ЗДЕСЬ ====================
+        
+        // Данные программы
+        let appData = {
+            currentDomki: 1,
+            dailyData: {
+                1: { guests: 0, animals: 0, chan: { active: false, amount: 0 }, banya: { active: false, amount: 0 }, drova: { active: false, amount: 0 } },
+                2: { guests: 0, animals: 0, chan: { active: false, amount: 0 }, banya: { active: false, amount: 0 }, drova: { active: false, amount: 0 } },
+                3: { guests: 0, animals: 0, chan: { active: false, amount: 0 }, banya: { active: false, amount: 0 }, drova: { active: false, amount: 0 } },
+                4: { guests: 0, animals: 0, chan: { active: false, amount: 0 }, banya: { active: false, amount: 0 }, drova: { active: false, amount: 0 } }
+            }
+        };
+
+        // ==================== УСТАНОВКА PWA ====================
+        let installPrompt;
+        const installButton = document.getElementById('installButton');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            installPrompt = e;
+            installButton.style.display = 'block';
+            
+            // Автоматически показываем через 3 секунды
+            setTimeout(() => {
+                if (installButton.style.display === 'block') {
+                    alert('📱 Установите приложение для быстрого доступа!');
+                }
+            }, 3000);
+        });
+
+        installButton.addEventListener('click', async () => {
+            if (installPrompt) {
+                installPrompt.prompt();
+                const { outcome } = await installPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    alert('✅ Приложение установлено!');
+                    installButton.style.display = 'none';
+                }
+            } else {
+                showInstallInstructions();
+            }
+        });
+
+        function showInstallInstructions() {
+            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+            if (isIOS) {
+                alert('📱 Для iPhone:\n1. Нажмите 📤 (Поделиться)\n2. Выберите "На экран «Домой»"\n3. Нажмите "Добавить"');
+            } else {
+                alert('📱 Для Android:\n1. Нажмите ⋮ (три точки)\n2. Выберите "Добавить на главный экран"\n3. Нажмите "Добавить"');
+            }
+        }
+
+        // ==================== ОСНОВНЫЕ ФУНКЦИИ ====================
+        function init() {
+            // Загружаем сохраненные данные
+            const saved = localStorage.getItem('domkiData');
+            if (saved) appData = JSON.parse(saved);
+            
+            // Обновляем дату
+            const now = new Date();
+            document.getElementById('current-date').textContent = now.toLocaleDateString('ru-RU');
+            document.getElementById('summary-date').textContent = now.toLocaleDateString('ru-RU');
+            
+            // Показываем первый домик
+            renderDomkiContent(1);
+        }
+
+        function saveData() {
+            localStorage.setItem('domkiData', JSON.stringify(appData));
+        }
+
+        function showScreen(screenId) {
+            // Скрываем все экраны
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            // Показываем нужный экран
+            document.getElementById(screenId).classList.add('active');
+            
+            // Если открываем итоги - обновляем их
+            if (screenId === 'summary-screen') {
+                updateSummary();
+            }
+        }
+
+        function switchDomki(domkiNumber) {
+            // Обновляем активную вкладку
+            document.querySelectorAll('.domki-tab').forEach((tab, index) => {
+                if (index === domkiNumber - 1) {
+                    tab.classList.add('active');
+                } else {
+                    tab.classList.remove('active');
+                }
+            });
+            
+            appData.currentDomki = domkiNumber;
+            renderDomkiContent(domkiNumber);
+        }
+
+        function renderDomkiContent(domkiNumber) {
+            const data = appData.dailyData[domkiNumber];
+            
+            let html = `
+                <div style="text-align: center; margin: 15px 0;">
+                    <h3>🏠 Домик ${domkiNumber}</h3>
+                </div>
+                
+                <div class="service-grid">
+                    <div class="service-item">
+                        <h4>👥 Гости</h4>
+                        <select class="input-field" onchange="updateGuests(${domkiNumber}, this.value)">
+                            <option value="0" ${data.guests === 0 ? 'selected' : ''}>Выберите</option>
+                            ${[1,2,3,4,5,6].map(n => `<option value="${n}" ${data.guests === n ? 'selected' : ''}>${n} ${n === 1 ? 'гость' : n < 5 ? 'гостя' : 'гостей'}</option>`).join('')}
+                        </select>
+                    </div>
+                    
+                    <div class="service-item">
+                        <h4>🐾 Животные</h4>
+                        <select class="input-field" onchange="updateAnimals(${domkiNumber}, this.value)">
+                            <option value="0" ${data.animals === 0 ? 'selected' : ''}>Нет животных</option>
+                            ${[1,2,3].map(n => `<option value="${n}" ${data.animals === n ? 'selected' : ''}>${n} животн${n === 1 ? 'ое' : 'ых'}</option>`).join('')}
+                        </select>
+                    </div>
+                    
+                    <div class="service-item ${data.chan.active ? 'active' : ''}" onclick="toggleService(${domkiNumber}, 'chan')">
+                        <h4>🛁 Чан</h4>
+                        ${data.chan.active ? 
+                            `<div style="color: green;">✓ Активен</div>
+                             <input type="number" class="amount-input" value="${data.chan.amount}" 
+                                    onchange="updateAmount(${domkiNumber}, 'chan', this.value)"
+                                    onclick="event.stopPropagation()" placeholder="Сумма">` : 
+                            '<div style="color: #666;">Не активен</div>'}
+                    </div>
+                    
+                    <div class="service-item ${data.banya.active ? 'active' : ''}" onclick="toggleService(${domkiNumber}, 'banya')">
+                        <h4>🧖 Баня</h4>
+                        ${data.banya.active ? 
+                            `<div style="color: green;">✓ Активна</div>
+                             <input type="number" class="amount-input" value="${data.banya.amount}" 
+                                    onchange="updateAmount(${domkiNumber}, 'banya', this.value)"
+                                    onclick="event.stopPropagation()" placeholder="Сумма">` : 
+                            '<div style="color: #666;">Не активна</div>'}
+                    </div>
+                    
+                    <div class="service-item ${data.drova.active ? 'active' : ''}" onclick="toggleService(${domkiNumber}, 'drova')">
+                        <h4>🪵 Дрова</h4>
+                        ${data.drova.active ? 
+                            `<div style="color: green;">✓ Активны</div>
+                             <input type="number" class="amount-input" value="${data.drova.amount}" 
+                                    onchange="updateAmount(${domkiNumber}, 'drova', this.value)"
+                                    onclick="event.stopPropagation()" placeholder="Сумма">` : 
+                            '<div style="color: #666;">Не активны</div>'}
+                    </div>
+                </div>
+                
+                <div style="background: #f9f9f9; padding: 15px; border-radius: 10px; margin: 15px 0;">
+                    <h4>📝 Текущие данные:</h4>
+                    <div class="summary-item">
+                        <span>Гости:</span><span>${data.guests} чел</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>Животные:</span><span>${data.animals} шт</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>Чан:</span><span>${data.chan.active ? 'Да (' + data.chan.amount + '₽)' : 'Нет'}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>Баня:</span><span>${data.banya.active ? 'Да (' + data.banya.amount + '₽)' : 'Нет'}</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>Дрова:</span><span>${data.drova.active ? 'Да (' + data.drova.amount + '₽)' : 'Нет'}</span>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('domki-content').innerHTML = html;
+        }
+
+        function updateGuests(domkiNumber, count) {
+            appData.dailyData[domkiNumber].guests = parseInt(count) || 0;
+            saveData();
+            renderDomkiContent(domkiNumber);
+        }
+
+        function updateAnimals(domkiNumber, count) {
+            appData.dailyData[domkiNumber].animals = parseInt(count) || 0;
+            saveData();
+            renderDomkiContent(domkiNumber);
+        }
+
+        function toggleService(domkiNumber, service) {
+            const serviceData = appData.dailyData[domkiNumber][service];
+            serviceData.active = !serviceData.active;
+            if (!serviceData.active) serviceData.amount = 0;
+            saveData();
+            renderDomkiContent(domkiNumber);
+        }
+
+        function updateAmount(domkiNumber, service, amount) {
+            appData.dailyData[domkiNumber][service].amount = parseInt(amount) || 0;
+            saveData();
+            renderDomkiContent(domkiNumber);
+        }
+
+        function updateSummary() {
+            let totalChans = 0, totalBanyas = 0, totalDrova = 0, totalGuests = 0, totalAnimals = 0;
+            
+            // Считаем статистику
+            for (let i = 1; i <= 4; i++) {
+                const data = appData.dailyData[i];
+                totalGuests += data.guests;
+                totalAnimals += data.animals;
+                if (data.chan.active) totalChans++;
+                if (data.banya.active) totalBanyas++;
+                if (data.drova.active) totalDrova++;
+            }
+            
+            // Показываем статистику услуг
+            document.getElementById('services-summary').innerHTML = `
+                <div class="summary-item"><span>Чаны:</span><span>${totalChans} шт</span></div>
+                <div class="summary-item"><span>Бани:</span><span>${totalBanyas} шт</span></div>
+                <div class="summary-item"><span>Дрова:</span><span>${totalDrova} шт</span></div>
+                <div class="summary-item" style="background: #e8f5e8;"><span>Всего услуг:</span><span>${totalChans + totalBanyas + totalDrova} шт</span></div>
+            `;
+            
+            // Показываем гостей по домикам
+            let guestsHtml = '';
+            for (let i = 1; i <= 4; i++) {
+                const data = appData.dailyData[i];
+                guestsHtml += `<div class="summary-item"><span>Домик ${i}:</span><span>${data.guests} гостей, ${data.animals} животных</span></div>`;
+            }
+            document.getElementById('guests-summary').innerHTML = guestsHtml;
+            
+            // Генерируем отчет
+            updateReportPreview();
+        }
+
+        function updateReportPreview() {
+            const now = new Date();
+            let report = `📊 ОТЧЕТ ПО УСЛУГАМ ДОМИКОВ\n`;
+            report += `Дата: ${now.toLocaleDateString('ru-RU')}\n\n`;
+            
+            for (let i = 1; i <= 4; i++) {
+                const data = appData.dailyData[i];
+                report += `🏠 ДОМИК ${i}:\n`;
+                report += `Гости: ${data.guests} чел\n`;
+                report += `Животные: ${data.animals} шт\n`;
+                report += `Услуги: `;
+                let services = [];
+                if (data.chan.active) services.push(`Чан (${data.chan.amount}₽)`);
+                if (data.banya.active) services.push(`Баня (${data.banya.amount}₽)`);
+                if (data.drova.active) services.push(`Дрова (${data.drova.amount}₽)`);
+                report += services.length > 0 ? services.join(', ') : 'нет';
+                report += `\n\n`;
+            }
+            
+            // Считаем итоги
+            let totalChans = 0, totalBanyas = 0, totalDrova = 0;
+            for (let i = 1; i <= 4; i++) {
+                const data = appData.dailyData[i];
+                if (data.chan.active) totalChans++;
+                if (data.banya.active) totalBanyas++;
+                if (data.drova.active) totalDrova++;
+            }
+            
+            report += `=== ОБЩИЕ ИТОГИ ===\n`;
+            report += `Чаны: ${totalChans} шт\n`;
+            report += `Бани: ${totalBanyas} шт\n`;
+            report += `Дрова: ${totalDrova} шт\n`;
+            report += `Всего услуг: ${totalChans + totalBanyas + totalDrova} шт`;
+            
+            document.getElementById('report-preview').textContent = report;
+        }
+
+        function sendTelegramReport() {
+            updateReportPreview();
+            const report = document.getElementById('report-preview').textContent;
+            const username = document.getElementById('telegram-username').value.trim();
+            const encodedReport = encodeURIComponent(report);
+            
+            let telegramUrl;
+            
+            if (username) {
+                // Убираем @ если есть
+                const cleanUsername = username.replace('@', '');
+                telegramUrl = `https://t.me/${cleanUsername}?text=${encodedReport}`;
+            } else {
+                // Открываем приложение Telegram
+                telegramUrl = `tg://msg?text=${encodedReport}`;
+            }
+            
+            // Пробуем открыть Telegram
+            window.location.href = telegramUrl;
+            
+            // Если не получилось через 0.5 сек, открываем web версию
+            setTimeout(() => {
+                if (username) {
+                    window.open(`https://t.me/${username.replace('@', '')}?text=${encodedReport}`, '_blank');
+                } else {
+                    window.open(`https://t.me/?text=${encodedReport}`, '_blank');
+                }
+            }, 500);
+            
+            alert('📤 Открываю Telegram... Если не открылось, проверьте что приложение установлено.');
+        }
+
+        // Запускаем программу при загрузке
+        window.onload = init;
+    </script>
+</body>
+</html>
